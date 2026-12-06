@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<meta name="page-version" content="2026-12-06-4" />
+<meta name="page-version" content="2026-12-06-5" />
 <meta name="description" content="Prepared Path is a nonprofit gathering humanity's survival and rebuilding knowledge into one shared, downloadable knowledge base — built by experienced practitioners, and open to everyone." />
 <title>Prepared Path</title>
 <script>
@@ -14,7 +14,7 @@
    version stamp differs, reloads once to the fresh copy. The stamp is
    bumped on every deploy (keep the meta tag and CURRENT in sync). */
 (function(){
-  var CURRENT = "2026-12-06-4";
+  var CURRENT = "2026-12-06-5";
   try {
     fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" })
       .then(function(r){ return r.text(); })
@@ -161,7 +161,7 @@
       </form>
       <div class="footer-links">
         <button type="button" id="restartBtn" class="restart-btn">Start over</button>
-        <span class="version-stamp" aria-label="Page version">v2026-12-06-4</span>
+        <span class="version-stamp" aria-label="Page version">v2026-12-06-5</span>
       </div>
     </div>
   </footer>
@@ -275,6 +275,7 @@
   var saved = false;
   var live = false;
   var streaming = false;
+  var chatHistory = [];
   var typedCount = 0;
   var typedTimer = null;
   var abortController = null;
@@ -568,6 +569,20 @@
     render();
     startLiveReveal();
 
+    // Staged thinking messages (Jerry's wording, 2026-12-06) shown until
+    // the first answer text arrives: classification happens before any
+    // text streams, so without this the panel sits blank while it thinks.
+    reply = { text:"thinking...", action:null, choices:[] };
+    liveShown = 0;
+    render();
+    var thinkT1 = window.setTimeout(function(){
+      if(!acc){ reply = { text:"thinking... sorry for the delay... one moment...", action:reply.action, choices:reply.choices }; liveShown = 0; render(); }
+    }, 2000);
+    var thinkT2 = window.setTimeout(function(){
+      if(!acc){ reply = { text:"thinking... sorry for the delay... one moment... a brilliant answer is on its way...", action:reply.action, choices:reply.choices }; liveShown = 0; render(); }
+    }, 4000);
+    function clearThink(){ window.clearTimeout(thinkT1); window.clearTimeout(thinkT2); }
+
     var acc = "";
     var metaAction = null;
     var metaChoices = [];
@@ -594,6 +609,7 @@
       } else if(event==="delta"){
         var t = data.text;
         if(typeof t==="string" && t){
+          if(!acc){ clearThink(); liveShown = 0; }
           acc += t;
           reply = { text: acc, action: reply.action, choices: reply.choices };
           render();
@@ -604,7 +620,7 @@
     fetch(CHAT_URL, {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ prompt: prompt }),
+      body: JSON.stringify({ prompt: prompt, history: chatHistory }),
       signal: controller.signal
     }).then(function(res){
       if(!res.ok || !res.body) throw new Error("chat request failed");
@@ -616,6 +632,8 @@
           if(result.done){
             if(buffer.trim()) handleEvent(buffer);
             if(!gotMeta && !acc) throw new Error("empty chat response");
+            chatHistory.push({ user: prompt, assistant: acc ? acc : FALLBACK_REPLY.text });
+            if(chatHistory.length>6) chatHistory = chatHistory.slice(-6);
             if(!acc){
               reply = { text: FALLBACK_REPLY.text, action: metaAction !== null ? metaAction : FALLBACK_REPLY.action, choices: metaChoices.length>0 ? metaChoices : FALLBACK_REPLY.choices };
               liveShown = 0;
@@ -647,6 +665,7 @@
       // If a network error occurred mid-stream with partial text, prototype still falls back — keep that.
       render();
     }).finally(function(){
+      clearThink();
       if(abortController===controller){ streaming=false; if(live && liveShown < reply.text.length) startLiveReveal(); render(); }
     });
   }
@@ -683,7 +702,9 @@
       var branch = YES.indexOf(low)>=0 ? "yes" : NO.indexOf(low)>=0 ? "no" : NOT_SURE.indexOf(low)>=0 ? "not_sure" : null;
       if(branch){
         live = false;
-        setReply(openingBranch(branch), false);
+        var branchReply = openingBranch(branch);
+        chatHistory.push({ user: q, assistant: branchReply.text });
+        setReply(branchReply, false);
         return;
       }
       // Anything else that reads as an answer to the opening question (not
@@ -693,6 +714,7 @@
       var QUESTION_STARTERS = ["what","who","how","why","when","where","which","can","could","do","does","is","are","tell"];
       if(low.indexOf("?")===-1 && QUESTION_STARTERS.indexOf(firstWord)===-1){
         live = false;
+        chatHistory.push({ user: q, assistant: OPENING_DEFAULT.text });
         setReply(OPENING_DEFAULT, false);
         return;
       }
@@ -708,6 +730,7 @@
     liveShown=0;
     live=false;
     saved=false;
+    chatHistory = [];
     phase="opening";
     reply=OPENING;
     if(scrollEl) scrollEl.scrollTo({top:0});
