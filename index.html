@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<meta name="page-version" content="2026-12-06-2" />
+<meta name="page-version" content="2026-12-06-3" />
 <title>Prepared Path</title>
 <script>
 /* Self-update check: browsers were serving this page from cache after
@@ -13,7 +13,7 @@
    version stamp differs, reloads once to the fresh copy. The stamp is
    bumped on every deploy (keep the meta tag and CURRENT in sync). */
 (function(){
-  var CURRENT = "2026-12-06-2";
+  var CURRENT = "2026-12-06-3";
   try {
     fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" })
       .then(function(r){ return r.text(); })
@@ -160,7 +160,7 @@
       </form>
       <div class="footer-links">
         <button type="button" id="restartBtn" class="restart-btn">Start over</button>
-        <span class="version-stamp" aria-label="Page version">v2026-12-06-2</span>
+        <span class="version-stamp" aria-label="Page version">v2026-12-06-3</span>
       </div>
     </div>
   </footer>
@@ -215,6 +215,7 @@
 
   var OPENING = { text: "Could you survive the next 7 days if the systems you depend on stopped working?", action: null, choices: [] };
   var FALLBACK_REPLY = { text: "I don't have approved information on that yet — I answer only from Prepared Path's own material, and I'd rather say so than invent an answer.", action: null, choices: [] };
+  var OPENING_DEFAULT = { text: "Hello! I am the automated assistant for Prepared Path, a nonprofit in formation. Our mission is to assemble the knowledge required for the human species to continue to thrive in the face of disasters that disrupt modern civilization.\n\nIf you have any questions about what we are building, our mission, or how to participate, please feel free to ask.", action: null, choices: [] };
   var SIGNUP_REPLY = { text: "Sign up to be notified of the first meeting. If you can't attend, you'll still receive the meeting notes — covering how the organization is taking shape and the initial design ideas for the knowledge base. Membership is free at the beginning; nothing needs paying for yet.", action: "show_signup_form", choices: ["What happens at the first meeting?","Who can join?","What is Prepared Path?"] };
 
   function openingBranch(answer){
@@ -682,6 +683,16 @@
       if(branch){
         live = false;
         setReply(openingBranch(branch), false);
+        return;
+      }
+      // Anything else that reads as an answer to the opening question (not
+      // a question of its own) gets Jerry's greeting text locally instead
+      // of being sent to the API, where it landed in the off-topic fallback.
+      var firstWord = low.split(" ")[0];
+      var QUESTION_STARTERS = ["what","who","how","why","when","where","which","can","could","do","does","is","are","tell"];
+      if(low.indexOf("?")===-1 && QUESTION_STARTERS.indexOf(firstWord)===-1){
+        live = false;
+        setReply(OPENING_DEFAULT, false);
         return;
       }
     }
