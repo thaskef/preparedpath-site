@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<meta name="page-version" content="2026-11-25-1" />
+<meta name="page-version" content="2026-12-05-1" />
 <title>Prepared Path</title>
 <script>
 /* Self-update check: browsers were serving this page from cache after
@@ -13,7 +13,7 @@
    version stamp differs, reloads once to the fresh copy. The stamp is
    bumped on every deploy (keep the meta tag and CURRENT in sync). */
 (function(){
-  var CURRENT = "2026-11-25-1";
+  var CURRENT = "2026-12-05-1";
   try {
     fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" })
       .then(function(r){ return r.text(); })
@@ -160,7 +160,7 @@
       </form>
       <div class="footer-links">
         <button type="button" id="restartBtn" class="restart-btn">Start over</button>
-        <span class="version-stamp" aria-label="Page version">v2026-11-25-1</span>
+        <span class="version-stamp" aria-label="Page version">v2026-12-05-1</span>
       </div>
     </div>
   </footer>
@@ -214,7 +214,7 @@
   var HUB_CHOICES = ["What is Prepared Path?","The knowledge vault","Knowledge domains","Who owns the knowledge?","How do you keep it accurate?","Does it cost anything?","Who can join?","The first meeting","Meet the founder","Can I talk to a human?"];
 
   var OPENING = { text: "Could you survive the next 7 days if the systems you depend on stopped working?", action: null, choices: ["Yes","No","Not sure"] };
-  var FALLBACK_REPLY = { text: "I don't have approved information on that yet — I answer only from Prepared Path's own material, and I'd rather say so than invent an answer. Here's what I can tell you about:", action: "show_choices", choices: HUB_CHOICES.slice(0,8) };
+  var FALLBACK_REPLY = { text: "I don't have approved information on that yet — I answer only from Prepared Path's own material, and I'd rather say so than invent an answer.", action: null, choices: [] };
   var SIGNUP_REPLY = { text: "Sign up to be notified of the first meeting. If you can't attend, you'll still receive the meeting notes — covering how the organization is taking shape and the initial design ideas for the knowledge base. Membership is free at the beginning; nothing needs paying for yet.", action: "show_signup_form", choices: ["What happens at the first meeting?","Who can join?","What is Prepared Path?"] };
 
   function openingBranch(answer){
@@ -410,7 +410,7 @@
     }
 
     // choices
-    if(done && reply.choices && reply.choices.length>0){
+    if(done && phase==="opening" && reply.choices && reply.choices.length>0){
       var ch = '<div class="rise-in mt-8" role="group" aria-label="Suggested responses"><div class="choices-wrap">';
       reply.choices.forEach(function(c){
         var cls = "choice-btn" + (phase==="opening" ? " opening" : "") + (c==="Sign me up" ? " signup" : "");
