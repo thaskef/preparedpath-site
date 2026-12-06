@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<meta name="page-version" content="2026-12-06-1" />
+<meta name="page-version" content="2026-12-06-2" />
 <title>Prepared Path</title>
 <script>
 /* Self-update check: browsers were serving this page from cache after
@@ -13,7 +13,7 @@
    version stamp differs, reloads once to the fresh copy. The stamp is
    bumped on every deploy (keep the meta tag and CURRENT in sync). */
 (function(){
-  var CURRENT = "2026-12-06-1";
+  var CURRENT = "2026-12-06-2";
   try {
     fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" })
       .then(function(r){ return r.text(); })
@@ -160,7 +160,7 @@
       </form>
       <div class="footer-links">
         <button type="button" id="restartBtn" class="restart-btn">Start over</button>
-        <span class="version-stamp" aria-label="Page version">v2026-12-06-1</span>
+        <span class="version-stamp" aria-label="Page version">v2026-12-06-2</span>
       </div>
     </div>
   </footer>
@@ -674,10 +674,14 @@
     askInput.value="";
     if(phase==="opening"){
       phase="hub";
-      var low = q.toLowerCase().replace(/[.!?]+$/,"").trim();
-      if(low==="yes" || low==="no" || low==="not sure" || low==="unsure" || low==="i don't know" || low==="i dont know"){
+      var low = q.toLowerCase().replace(/\u2019/g,"'").replace(/[.!?]+$/,"").trim();
+      var YES = ["yes","yeah","yep","yup","definitely","absolutely","i think so"];
+      var NO = ["no","nope","no way","probably not","i don't think so","i dont think so","unlikely","i doubt it","doubt it"];
+      var NOT_SURE = ["not sure","unsure","it depends","depends","maybe","maybe not","i don't know","i dont know","don't know","dont know","no idea","hard to say","kind of","sort of","somewhat","sometimes","partially"];
+      var branch = YES.indexOf(low)>=0 ? "yes" : NO.indexOf(low)>=0 ? "no" : NOT_SURE.indexOf(low)>=0 ? "not_sure" : null;
+      if(branch){
         live = false;
-        setReply(openingBranch(low==="yes" ? "yes" : low==="no" ? "no" : "not_sure"), false);
+        setReply(openingBranch(branch), false);
         return;
       }
     }
