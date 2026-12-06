@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<meta name="page-version" content="2026-12-05-1" />
+<meta name="page-version" content="2026-12-06-1" />
 <title>Prepared Path</title>
 <script>
 /* Self-update check: browsers were serving this page from cache after
@@ -13,7 +13,7 @@
    version stamp differs, reloads once to the fresh copy. The stamp is
    bumped on every deploy (keep the meta tag and CURRENT in sync). */
 (function(){
-  var CURRENT = "2026-12-05-1";
+  var CURRENT = "2026-12-06-1";
   try {
     fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" })
       .then(function(r){ return r.text(); })
@@ -155,12 +155,12 @@
     <div class="footer-inner">
       <form id="askForm" class="ask-form" aria-label="Ask a question about Prepared Path">
         <label for="ask-input" class="sr-only">Ask anything about Prepared Path</label>
-        <input id="ask-input" class="ask-input" placeholder="Or type your own answer…" maxlength="300" autocomplete="off" />
-        <button type="submit" id="askBtn" class="ask-btn" aria-label="Send question">Ask</button>
+        <input id="ask-input" class="ask-input" placeholder="Type your answer…" maxlength="300" autocomplete="off" />
+        <button type="submit" id="askBtn" class="ask-btn" aria-label="Send question">Submit</button>
       </form>
       <div class="footer-links">
         <button type="button" id="restartBtn" class="restart-btn">Start over</button>
-        <span class="version-stamp" aria-label="Page version">v2026-12-05-1</span>
+        <span class="version-stamp" aria-label="Page version">v2026-12-06-1</span>
       </div>
     </div>
   </footer>
@@ -213,7 +213,7 @@
   ];
   var HUB_CHOICES = ["What is Prepared Path?","The knowledge vault","Knowledge domains","Who owns the knowledge?","How do you keep it accurate?","Does it cost anything?","Who can join?","The first meeting","Meet the founder","Can I talk to a human?"];
 
-  var OPENING = { text: "Could you survive the next 7 days if the systems you depend on stopped working?", action: null, choices: ["Yes","No","Not sure"] };
+  var OPENING = { text: "Could you survive the next 7 days if the systems you depend on stopped working?", action: null, choices: [] };
   var FALLBACK_REPLY = { text: "I don't have approved information on that yet — I answer only from Prepared Path's own material, and I'd rather say so than invent an answer.", action: null, choices: [] };
   var SIGNUP_REPLY = { text: "Sign up to be notified of the first meeting. If you can't attend, you'll still receive the meeting notes — covering how the organization is taking shape and the initial design ideas for the knowledge base. Membership is free at the beginning; nothing needs paying for yet.", action: "show_signup_form", choices: ["What happens at the first meeting?","Who can join?","What is Prepared Path?"] };
 
@@ -355,7 +355,7 @@
     spokenText.innerHTML = mdToHtml(txt) + (!done ? '<span aria-hidden="true" class="type-caret">▍</span>' : "");
 
     // placeholder
-    askInput.placeholder = phase==="opening" ? "Or type your own answer…" : "Ask anything about Prepared Path…";
+    askInput.placeholder = phase==="opening" ? "Type your answer…" : "Ask anything about Prepared Path…";
     askBtn.disabled = streaming;
 
     // saved
@@ -409,32 +409,10 @@
       }
     }
 
-    // choices
-    if(done && phase==="opening" && reply.choices && reply.choices.length>0){
-      var ch = '<div class="rise-in mt-8" role="group" aria-label="Suggested responses"><div class="choices-wrap">';
-      reply.choices.forEach(function(c){
-        var cls = "choice-btn" + (phase==="opening" ? " opening" : "") + (c==="Sign me up" ? " signup" : "");
-        ch += '<button type="button" class="'+cls+'" data-choice="'+esc(c)+'">'+esc(c)+"</button>";
-      });
-      ch += "</div>";
-      if(phase==="hub"){
-        var remaining = HUB_CHOICES.filter(function(h){ return reply.choices.indexOf(h)===-1; });
-        if(remaining.length>0){
-          ch += '<div class="all-topics"><details><summary>All topics</summary><div class="all-topics-inner">';
-          remaining.forEach(function(h){ ch += '<button type="button" class="topic-btn" data-choice="'+esc(h)+'">'+esc(h)+"</button>"; });
-          ch += "</div></details></div>";
-        }
-      }
-      ch += "</div>";
-      // Only replace if changed to avoid losing details open state unnecessarily during typing — but choices only appear when done, so safe
-      if(choicesRoot.innerHTML !== ch){
-        choicesRoot.innerHTML = ch;
-        var btns = choicesRoot.querySelectorAll("[data-choice]");
-        for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click", function(){ choose(this.getAttribute("data-choice")); }); }
-      }
-    } else {
-      if(choicesRoot.innerHTML!=="") choicesRoot.innerHTML="";
-    }
+    // choices — removed 2026-12-06 at Jerry's direction: no pre-typed
+    // question buttons anywhere on the page, including the opening
+    // Yes/No/Not sure. Visitors type their own answers and questions.
+    if(choicesRoot.innerHTML!=="") choicesRoot.innerHTML="";
   }
 
   function teardownSignup(){
@@ -694,7 +672,15 @@
     var q = askInput.value.trim();
     if(!q || streaming) return;
     askInput.value="";
-    if(phase==="opening") phase="hub";
+    if(phase==="opening"){
+      phase="hub";
+      var low = q.toLowerCase().replace(/[.!?]+$/,"").trim();
+      if(low==="yes" || low==="no" || low==="not sure" || low==="unsure" || low==="i don't know" || low==="i dont know"){
+        live = false;
+        setReply(openingBranch(low==="yes" ? "yes" : low==="no" ? "no" : "not_sure"), false);
+        return;
+      }
+    }
     sendPrompt(q);
   });
 
